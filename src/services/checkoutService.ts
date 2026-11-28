@@ -3,6 +3,7 @@ import type { Order, OrderLine } from "../domain/types.js";
 import { ApiError } from "../http/errors.js";
 import type { MemoryStore } from "../store/memoryStore.js";
 import type { CartService } from "./cartService.js";
+import { fingerprint } from "./idempotency.js";
 
 type Shortage = { productId: string; requested: number; available: number };
 
@@ -20,6 +21,38 @@ export class CheckoutService {
     private readonly store: MemoryStore,
     private readonly carts: CartService,
   ) {}
+
+  /**
+   * Idempotent entry point used by POST /checkout (DECISIONS.md D3, D5).
+   *
+   *  - Key seen before, same fingerprint      -> return the ORIGINAL order, change nothing.
+   *  - Key seen before, different fingerprint -> 422, change nothing.
+   *  - Key not seen                           -> run checkout; store the key ONLY if it succeeds.
+   *
+   * Everything here is synchronous, so the "look up key -> checkout -> save key" sequence
+   * cannot be interleaved by another request for the same key.
+   */
+  submit(key: string, body: { cartId: string }): { order: Order; replayed: boolean } {
+    const fp = fingerprint(body);
+    const existing = this.store.idempotency.get(key);
+
+    if (existing) {
+      if (existing.fingerprint !== fp) {
+        throw new ApiError(
+          422,
+          "IDEMPOTENCY_KEY_REUSED",
+          "This Idempotency-Key was already used with a different request payload",
+        );
+      }
+      return { order: this.getOrder(existing.orderId), replayed: true };
+    }
+
+    // If checkout throws (e.g. INSUFFICIENT_STOCK), we never reach the line that saves the key.
+    // A rejected checkout changed nothing, so the key stays free for a later attempt (D5).
+    const order = this.checkout(body.cartId);
+    this.store.idempotency.set(key, { key, fingerprint: fp, orderId: order.id, createdAt: order.createdAt });
+    return { order, replayed: false };
+  }
 
   checkout(cartId: string): Order {
     const cart = this.carts.get(cartId);

@@ -33,10 +33,13 @@ export function buildRoutes(store: MemoryStore): Router {
   });
 
   router.post("/checkout", (req, res) => {
-    // Validated now; used for retry handling in Module 4.
-    requireIdempotencyKey(req.get("Idempotency-Key"));
-    const { cartId } = parseBody(checkoutBody, req.body);
-    res.status(201).json(checkout.checkout(cartId));
+    const key = requireIdempotencyKey(req.get("Idempotency-Key"));
+    const body = parseBody(checkoutBody, req.body);
+    const { order, replayed } = checkout.submit(key, body);
+
+    // A replay returns exactly what the original returned (same status, same body),
+    // so a client retrying after a timeout follows the same code path. See D3.
+    res.status(201).set("Idempotent-Replayed", String(replayed)).json(order);
   });
 
   router.get("/orders", (_req, res) => {

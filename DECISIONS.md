@@ -14,10 +14,15 @@ Each decision lists what we chose, why, and what we gave up.
 ## D3. Retry rules
 | Same key + ... | Result |
 |---|---|
-| same payload | `200`, original order returned, header `Idempotent-Replayed: true`, no stock change |
-| different payload | `422 IDEMPOTENCY_KEY_REUSED`, no stock change, no new order |
-- **Payload comparison:** SHA-256 of the canonical JSON request body (key order normalised).
-- **422 vs 400:** 422 follows the IETF draft for the Idempotency-Key header; Stripe uses 400. Both are defensible.
+| same payload | **same response as the original**: `201` + the original order body, header `Idempotent-Replayed: true`. No stock change, no new order |
+| different payload | `422 IDEMPOTENCY_KEY_REUSED`. No stock change, no new order |
+- **Why a replay returns 201, not 200:** the client retrying after a timeout never saw the first response. Returning exactly the same status and body means its code follows the same path. This matches Stripe and the IETF Idempotency-Key draft. (An earlier draft of this file said 200; changed after review.)
+- **Payload comparison:** SHA-256 of the canonical JSON of the validated body (object keys sorted at every level), so formatting and key order do not matter.
+- **422 vs 400:** 422 follows the IETF draft; Stripe uses 400. Both are defensible.
+- **Order of checks:** key present (400) -> body valid (400) -> key lookup (replay or 422) -> checkout. The lookup runs before the cart status check, so a retry of a successful checkout replays instead of returning `CART_ALREADY_CHECKED_OUT`.
+- **Concurrent requests with the same key:** not a risk here, because lookup -> checkout -> save is one synchronous block. A multi-process deployment would need an atomic "insert key if absent" in a shared store (e.g. a unique index or Redis `SET NX`) and a `409` for a request still in progress.
+- **Defence in depth:** even if the idempotency layer failed, the cart lock (D4) stops a second order for the same cart.
+- **Known gaps:** keys never expire, and keys are global, not scoped per client (there is no authentication).
 
 ## D4. A successful checkout locks the cart
 - **Problem:** The checkout body is `{ cartId }`. If the cart's items change after checkout, a retry sends an identical body but means a different purchase. Should it replay the old order or not?
