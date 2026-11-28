@@ -1,10 +1,13 @@
 import { test as base, request, type APIRequestContext } from "@playwright/test";
 import type { AddressInfo } from "node:net";
 import { createApp } from "../../src/app.js";
+import { CommerceClient } from "../support/client.js";
 
 type ApiFixtures = {
-  /** HTTP client pointed at a fresh, private API instance for this test only. */
+  /** Raw HTTP client pointed at a fresh, private API instance for this test only. */
   api: APIRequestContext;
+  /** Typed client built on top of `api`. Prefer this in specs. */
+  client: CommerceClient;
 };
 
 export const test = base.extend<ApiFixtures>({
@@ -25,6 +28,11 @@ export const test = base.extend<ApiFixtures>({
     await new Promise<void>((resolve, reject) =>
       server.close((err) => (err ? reject(err) : resolve())),
     );
+  },
+
+  // Depends on `api`, so it shares the same isolated server.
+  client: async ({ api }, use) => {
+    await use(new CommerceClient(api));
   },
 });
 

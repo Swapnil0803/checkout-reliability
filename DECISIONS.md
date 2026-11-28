@@ -34,6 +34,9 @@ Each decision lists what we chose, why, and what we gave up.
 ## D6. Cart items use PUT with "set" semantics
 - **Choice:** `PUT /carts/:cartId/items/:productId { quantity }` sets the quantity; it does not add to it.
 - **Why:** PUT is idempotent. A retried "add 2" would become 4; a retried "set to 2" stays 2.
+- `DELETE` is idempotent too: removing an item that is not in the cart still returns `200`.
+- Carts are created with `POST /carts`; the server generates the ID.
+- Unknown body fields are rejected (`400 VALIDATION_ERROR`), so `{ "qty": 2 }` fails instead of being silently ignored.
 
 ## D7. Stock is checked at checkout, not when items are added to the cart
 - **Why:** Stock can change between adding to the cart and checking out, so only the check at checkout counts. The brief also requires it.
