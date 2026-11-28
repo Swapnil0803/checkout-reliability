@@ -82,3 +82,10 @@ Each decision lists what we chose, why, and what we gave up.
 - `smoke.real-server.spec.ts` starts `src/server.ts` as a child process on `PORT=0` and runs health -> products -> cart -> checkout -> replay against it.
 - **Why:** closes the D10 trade-off. Everything else runs in-process; this proves the actual start command works.
 - The server stops gracefully on SIGINT/SIGTERM.
+
+## D16. Regression proof uses git patches, not defect flags
+- **Choice:** each defect is a `.patch` in `regression/patches/`. `npm run test:regression` runs a clean baseline, then applies each patch, runs the full suite, reverts, checks `src/` is clean, and finishes with a clean rerun. It writes `regression/REGRESSION_REPORT.md` and per-run evidence in `regression/evidence/`.
+- **Why not `if (process.env.DEFECT)` switches:** defect code would ship in production, and a misconfigured environment could switch it on.
+- **"Caught" is defined up front:** each defect lists the test(s) that must fail (`regression/defects.ts`). Failing some other test does not count.
+- **Safety:** the runner refuses to start if `src/` has uncommitted changes, and always reverts in a `finally` block.
+- **Finding:** the stock invariant flagged D01 and D04 but **not** D03 (duplicate order). A duplicate order deducts stock *and* records the order, so units are conserved. Duplicates are caught by the order-count and order-id assertions instead. The invariant and the example tests catch different kinds of bug, which is why both exist.

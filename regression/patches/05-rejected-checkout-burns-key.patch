@@ -1,0 +1,12 @@
+diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
+index f68f682..22433a8 100644
+--- a/src/services/checkoutService.ts
++++ b/src/services/checkoutService.ts
+@@ -49,6 +49,7 @@ export class CheckoutService {
+ 
+     // If checkout throws (e.g. INSUFFICIENT_STOCK), we never reach the line that saves the key.
+     // A rejected checkout changed nothing, so the key stays free for a later attempt (D5).
++    this.store.idempotency.set(key, { key, fingerprint: fp, orderId: "", createdAt: "" }); // DEFECT: key saved before outcome is known
+     const order = this.checkout(body.cartId);
+     this.store.idempotency.set(key, { key, fingerprint: fp, orderId: order.id, createdAt: order.createdAt });
+     return { order, replayed: false };

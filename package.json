@@ -7,7 +7,8 @@
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc",
     "test": "playwright test",
-    "test:report": "playwright show-report reports/html"
+    "test:report": "playwright show-report reports/html",
+    "test:regression": "tsx regression/run.ts"
   },
   "author": "",
   "license": "ISC",

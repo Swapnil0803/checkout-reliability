@@ -1,0 +1,31 @@
+diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
+index f68f682..65a9c5f 100644
+--- a/src/services/checkoutService.ts
++++ b/src/services/checkoutService.ts
+@@ -3,7 +3,7 @@ import type { Order, OrderLine } from "../domain/types.js";
+ import { ApiError } from "../http/errors.js";
+ import type { MemoryStore } from "../store/memoryStore.js";
+ import type { CartService } from "./cartService.js";
+-import { fingerprint } from "./idempotency.js";
++import { fingerprint, type IdempotencyRecord } from "./idempotency.js";
+ 
+ type Shortage = { productId: string; requested: number; available: number };
+ 
+@@ -34,7 +34,7 @@ export class CheckoutService {
+    */
+   submit(key: string, body: { cartId: string }): { order: Order; replayed: boolean } {
+     const fp = fingerprint(body);
+-    const existing = this.store.idempotency.get(key);
++    const existing = undefined as IdempotencyRecord | undefined; // DEFECT: stored keys never consulted
+ 
+     if (existing) {
+       if (existing.fingerprint !== fp) {
+@@ -57,7 +57,7 @@ export class CheckoutService {
+   checkout(cartId: string): Order {
+     const cart = this.carts.get(cartId);
+ 
+-    if (cart.status === "checked_out") {
++    if (false && cart.status === "checked_out") { // DEFECT: checked-out cart can be bought again
+       throw new ApiError(409, "CART_ALREADY_CHECKED_OUT", `Cart ${cartId} has already been checked out`);
+     }
+     if (cart.items.size === 0) {

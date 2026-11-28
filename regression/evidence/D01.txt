@@ -1,0 +1,77 @@
+D01: Stock deducted for earlier items before later items are validated
+Result: 57 passed, 3 failed, 60 total (5.2s)
+
+=== Patch applied ===
+diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
+index f68f682..d004341 100644
+--- a/src/services/checkoutService.ts
++++ b/src/services/checkoutService.ts
+@@ -74,10 +74,11 @@ export class CheckoutService {
+         throw new ApiError(404, "PRODUCT_NOT_FOUND", `Product ${productId} not found`);
+       }
+       if (quantity > product.stock) {
+-        // Keep going: report every short item, not just the first.
+-        shortages.push({ productId, requested: quantity, available: product.stock });
+-        continue;
++        throw new ApiError(409, "INSUFFICIENT_STOCK", "One or more items cannot be fulfilled", [
++          { productId, requested: quantity, available: product.stock },
++        ]);
+       }
++      product.stock -= quantity; // DEFECT: stock deducted before later lines are validated
+       lines.push({
+         productId,
+         name: product.name, // snapshot: later catalogue changes must not rewrite past orders
+@@ -92,9 +93,6 @@ export class CheckoutService {
+     }
+ 
+     // ---------- Phase 2: COMMIT (only reached when everything is valid) ----------
+-    for (const line of lines) {
+-      this.store.products.get(line.productId)!.stock -= line.quantity;
+-    }
+ 
+     const order: Order = {
+       id: `ord_${randomUUID()}`,
+
+=== Failing tests ===
+
+✘ Checkout: all-or-nothing rejection › multi-item checkout with one product short (short item last) changes no stock and creates no order  (checkout.spec.ts)
+Error: in-stock product must not be deducted
+expect(received).toBe(expected) // Object.is equality
+Expected: 10
+Received: 8
+  106 |       // 2. State: BOTH products' stock is exactly as before (the in-stock keyboard was not deducted)
+  107 |       const stock = await client.stockOf();
+> 108 |       expect(stock["p-keyboard"], "in-stock product must not be deducted").toBe(before.stock["p-keyboard"]);
+      |                                                                            ^
+  109 |       expect(stock["p-mouse"], "short product must not be deducted").toBe(before.stock["p-mouse"]);
+  110 |
+  111 |       // 3. State: no order exists
+    at /home/claude/checkout-reliability/tests/specs/checkout.spec.ts:108:76
+
+✘ Checkout: all-or-nothing rejection › reports every short product, not just the first  (checkout.spec.ts)
+Error: expect(received).toEqual(expected) // deep equality
+- Expected  - 5
++ Received  + 0
+@@ -2,11 +2,6 @@
+    Object {
+      "available": 5,
+      "productId": "p-mouse",
+      "requested": 6,
+    },
+-   Object {
+-     "available": 1,
+-     "productId": "p-cable",
+
+✘ Checkout: all-or-nothing rejection › a rejected cart can be corrected and then checked out  (checkout.spec.ts)
+Error: stock conservation invariant
+expect(received).toEqual(expected) // deep equality
+- Expected  - 1
++ Received  + 3
+- Array []
++ Array [
++   "p-keyboard: seeded 10 != current 8 + sold 1",
++ ]
+   at ../support/invariants.ts:34
+  32 |   }
+  33 |
+> 34 |   expect(violations, "stock conservation invariant").toEqual([]);

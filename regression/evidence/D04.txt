@@ -1,0 +1,116 @@
+D04: Async call between stock check and stock deduction (race condition)
+Result: 56 passed, 4 failed, 60 total (6.1s)
+
+=== Patch applied ===
+diff --git a/src/http/routes.ts b/src/http/routes.ts
+index acf5764..91f267a 100644
+--- a/src/http/routes.ts
++++ b/src/http/routes.ts
+@@ -32,10 +32,10 @@ export function buildRoutes(store: MemoryStore): Router {
+     res.json(toCartResponse(carts.removeItem(req.params.cartId, req.params.productId)));
+   });
+ 
+-  router.post("/checkout", (req, res) => {
++  router.post("/checkout", async (req, res) => {
+     const key = requireIdempotencyKey(req.get("Idempotency-Key"));
+     const body = parseBody(checkoutBody, req.body);
+-    const { order, replayed } = checkout.submit(key, body);
++    const { order, replayed } = await checkout.submit(key, body);
+ 
+     // A replay returns exactly what the original returned (same status, same body),
+     // so a client retrying after a timeout follows the same code path. See D3.
+diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
+index f68f682..beb8f6b 100644
+--- a/src/services/checkoutService.ts
++++ b/src/services/checkoutService.ts
+@@ -32,7 +32,7 @@ export class CheckoutService {
+    * Everything here is synchronous, so the "look up key -> checkout -> save key" sequence
+    * cannot be interleaved by another request for the same key.
+    */
+-  submit(key: string, body: { cartId: string }): { order: Order; replayed: boolean } {
++  async submit(key: string, body: { cartId: string }): Promise<{ order: Order; replayed: boolean }> {
+     const fp = fingerprint(body);
+     const existing = this.store.idempotency.get(key);
+ 
+@@ -49,12 +49,12 @@ export class CheckoutService {
+ 
+     // If checkout throws (e.g. INSUFFICIENT_STOCK), we never reach the line that saves the key.
+     // A rejected checkout changed nothing, so the key stays free for a later attempt (D5).
+-    const order = this.checkout(body.cartId);
++    const order = await this.checkout(body.cartId);
+     this.store.idempotency.set(key, { key, fingerprint: fp, orderId: order.id, createdAt: order.createdAt });
+     return { order, replayed: false };
+   }
+ 
+-  checkout(cartId: string): Order {
++  async checkout(cartId: string): Promise<Order> {
+     const cart = this.carts.get(cartId);
+ 
+     if (cart.status === "checked_out") {
+@@ -91,6 +91,8 @@ export class CheckoutService {
+       throw new ApiError(409, "INSUFFICIENT_STOCK", "One or more items cannot be fulfilled", shortages);
+     }
+ 
++    await new Promise((r) => setTimeout(r, 10)); // DEFECT: simulated DB call between check and write
++
+     // ---------- Phase 2: COMMIT (only reached when everything is valid) ----------
+     for (const line of lines) {
+       this.store.products.get(line.productId)!.stock -= line.quantity;
+
+=== Failing tests ===
+
+✘ Concurrency › 10 simultaneous retries with the same key produce exactly one order  (concurrency.spec.ts)
+Error: all responses carry the same order id
+expect(received).toBe(expected) // Object.is equality
+Expected: 1
+Received: 10
+  23 |     expect(responses.map((r) => r.status())).toEqual(Array(10).fill(201));
+  24 |     const ids = await Promise.all(responses.map(async (r) => (await r.json()).id));
+> 25 |     expect(new Set(ids).size, "all responses carry the same order id").toBe(1);
+     |                                                                        ^
+  26 |     expect(await client.orders()).toHaveLength(1);
+  27 |     await expectStockDelta(client, before, { "p-mouse": -2 });
+  28 |   });
+    at /home/claude/checkout-reliability/tests/specs/concurrency.spec.ts:25:72
+
+✘ Concurrency › 10 carts racing for the last unit: exactly one wins, no overselling  (concurrency.spec.ts)
+Error: expect(received).toEqual(expected) // deep equality
+- Expected  - 2
++ Received  + 1
+  Object {
+-   "201": 1,
+-   "409": 9,
++   "201": 10,
+  }
+  33 |     const responses = await Promise.all(carts.map((cartId) => client.checkout(cartId)));
+  34 |
+> 35 |     expect(statusCounts(responses.map((r) => r.status()))).toEqual({ 201: 1, 409: 9 });
+     |                                                            ^
+
+✘ Concurrency › 8 carts racing for 5 units: exactly 5 succeed and stock ends at zero  (concurrency.spec.ts)
+Error: expect(received).toEqual(expected) // deep equality
+- Expected  - 2
++ Received  + 1
+  Object {
+-   "201": 5,
+-   "409": 3,
++   "201": 8,
+  }
+  46 |     const responses = await Promise.all(carts.map((cartId) => client.checkout(cartId)));
+  47 |
+> 48 |     expect(statusCounts(responses.map((r) => r.status()))).toEqual({ 201: 5, 409: 3 });
+     |                                                            ^
+
+✘ Concurrency › the same cart checked out with 5 different keys at once creates one order  (concurrency.spec.ts)
+Error: expect(received).toEqual(expected) // deep equality
+- Expected  - 2
++ Received  + 1
+  Object {
+-   "201": 1,
+-   "409": 4,
++   "201": 5,
+  }
+  57 |     const responses = await Promise.all(Array.from({ length: 5 }, () => client.checkout(cartId)));
+  58 |
+> 59 |     expect(statusCounts(responses.map((r) => r.status()))).toEqual({ 201: 1, 409: 4 });
+     |                                                            ^

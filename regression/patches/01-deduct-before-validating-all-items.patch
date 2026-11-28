@@ -1,0 +1,29 @@
+diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
+index f68f682..d004341 100644
+--- a/src/services/checkoutService.ts
++++ b/src/services/checkoutService.ts
+@@ -74,10 +74,11 @@ export class CheckoutService {
+         throw new ApiError(404, "PRODUCT_NOT_FOUND", `Product ${productId} not found`);
+       }
+       if (quantity > product.stock) {
+-        // Keep going: report every short item, not just the first.
+-        shortages.push({ productId, requested: quantity, available: product.stock });
+-        continue;
++        throw new ApiError(409, "INSUFFICIENT_STOCK", "One or more items cannot be fulfilled", [
++          { productId, requested: quantity, available: product.stock },
++        ]);
+       }
++      product.stock -= quantity; // DEFECT: stock deducted before later lines are validated
+       lines.push({
+         productId,
+         name: product.name, // snapshot: later catalogue changes must not rewrite past orders
+@@ -92,9 +93,6 @@ export class CheckoutService {
+     }
+ 
+     // ---------- Phase 2: COMMIT (only reached when everything is valid) ----------
+-    for (const line of lines) {
+-      this.store.products.get(line.productId)!.stock -= line.quantity;
+-    }
+ 
+     const order: Order = {
+       id: `ord_${randomUUID()}`,

@@ -1,0 +1,13 @@
+diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
+index f68f682..6d15c0b 100644
+--- a/src/services/checkoutService.ts
++++ b/src/services/checkoutService.ts
+@@ -37,7 +37,7 @@ export class CheckoutService {
+     const existing = this.store.idempotency.get(key);
+ 
+     if (existing) {
+-      if (existing.fingerprint !== fp) {
++      if (false && existing.fingerprint !== fp) { // DEFECT: payload never compared
+         throw new ApiError(
+           422,
+           "IDEMPOTENCY_KEY_REUSED",

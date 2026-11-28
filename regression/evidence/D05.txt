@@ -1,0 +1,44 @@
+D05: Idempotency key stored before the checkout outcome is known
+Result: 58 passed, 2 failed, 60 total (4.7s)
+
+=== Patch applied ===
+diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
+index f68f682..22433a8 100644
+--- a/src/services/checkoutService.ts
++++ b/src/services/checkoutService.ts
+@@ -49,6 +49,7 @@ export class CheckoutService {
+ 
+     // If checkout throws (e.g. INSUFFICIENT_STOCK), we never reach the line that saves the key.
+     // A rejected checkout changed nothing, so the key stays free for a later attempt (D5).
++    this.store.idempotency.set(key, { key, fingerprint: fp, orderId: "", createdAt: "" }); // DEFECT: key saved before outcome is known
+     const order = this.checkout(body.cartId);
+     this.store.idempotency.set(key, { key, fingerprint: fp, orderId: order.id, createdAt: order.createdAt });
+     return { order, replayed: false };
+
+=== Failing tests ===
+
+✘ Idempotency keys and rejected checkouts (D5) › a rejected checkout does not store the key, so the same key works after the cart is fixed  (idempotency.spec.ts)
+Error: expect(received).toBe(expected) // Object.is equality
+Expected: 201
+Received: 404
+  159 |     const res = await client.checkout(cartId, { key });
+  160 |
+> 161 |     expect(res.status()).toBe(201);
+      |                          ^
+  162 |     expect(replayHeader(res), "a fresh checkout, not a replay of the failure").toBe("false");
+  163 |     await expectStockDelta(client, start, { "p-mouse": -5 });
+  164 |     expect(await client.orders()).toHaveLength(1);
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:161:26
+
+✘ Idempotency keys and rejected checkouts (D5) › a key from a rejected attempt can be used for a different cart  (idempotency.spec.ts)
+Error: expect(received).toBe(expected) // Object.is equality
+Expected: 201
+Received: 422
+  179 |     const res = await client.checkout(ok, { key });
+  180 |
+> 181 |     expect(res.status()).toBe(201);
+      |                          ^
+  182 |     await expectStockDelta(client, before, { "p-cable": -1 });
+  183 |   });
+  184 | });
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:181:26
