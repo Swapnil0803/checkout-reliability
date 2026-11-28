@@ -71,3 +71,14 @@ Each decision lists what we chose, why, and what we gave up.
 - **How:** an `auto` Playwright fixture runs the check in teardown for every test.
 - **Why:** example-based assertions only catch the bugs a test was written for. The invariant catches any bug that creates or loses units, wherever it is.
 - **Evidence:** a planted bug in the cart code (not checkout) failed 26 tests through the invariant alone.
+
+## D14. Concurrency tests guard the synchronous critical section
+- **Tests:** 10 simultaneous same-key retries; 10 carts racing for 1 unit; 8 carts racing for 5 units; one cart checked out with 5 keys at once.
+- **Why they pass today:** check -> deduct -> save-key is one synchronous block (D1, D3).
+- **Why they exist:** the most likely future change is adding an `await` (a database or cache call) inside that block. A planted `await` between "check stock" and "deduct stock" made all 4 tests fail (10 orders from one key, stock driven to -9) while every sequential test still passed.
+- **Limit:** they test one process. They cannot prove safety across multiple server instances (see D3).
+
+## D15. One smoke test runs the real server process
+- `smoke.real-server.spec.ts` starts `src/server.ts` as a child process on `PORT=0` and runs health -> products -> cart -> checkout -> replay against it.
+- **Why:** closes the D10 trade-off. Everything else runs in-process; this proves the actual start command works.
+- The server stops gracefully on SIGINT/SIGTERM.
