@@ -1,5 +1,5 @@
 D02: Idempotency key reuse with a different payload is not detected
-Result: 57 passed, 3 failed, 60 total (14.3s)
+Result: 57 passed, 3 failed, 60 total (5.6s)
 
 === Patch applied ===
 diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
@@ -19,11 +19,11 @@ index f68f682..6d15c0b 100644
 === Failing tests ===
 
 ✘ Idempotent retry: same key + different payload › is rejected with 422 and changes neither stock nor orders  (idempotency.spec.ts)
-Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_2321f15e-7df7-4665-af63-a933239998aa","cartId":"cart_92925f24-6566-42b5-9361-2a6cd5b168b8","lines":[{"productId":"p-mouse","name":"Wireless Mouse","unitPriceMinor":129900,"quantity":2,"lineTotalMinor":259800}],"totalMinor":259800,"createdAt":"2026-11-28T11:41:37.374Z"}
+Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_4e8e69b9-9461-43a0-bc65-04f25a553bab","cartId":"cart_3b8645af-8350-483b-a07d-4885268d9aab","lines":[{"productId":"p-mouse","name":"Wireless Mouse","unitPriceMinor":129900,"quantity":2,"lineTotalMinor":259800}],"totalMinor":259800,"createdAt":"2026-11-28T11:59:08.894Z"}
 expect(received).toBe(expected) // Object.is equality
 Expected: 422
 Received: 201
-   at ..\support\assertions.ts:11
+   at ../support/assertions.ts:11
    9 | export async function expectApiError(res: APIResponse, status: number, code: string) {
   10 |   const body = await res.json();
 > 11 |   expect(res.status(), `expected ${status} ${code}, got body ${JSON.stringify(body)}`).toBe(status);
@@ -33,11 +33,11 @@ Received: 201
   14 |   return body.error as { code: string; message: string; details?: unknown };
 
 ✘ Idempotent retry: same key + different payload › the original key still replays correctly after a rejected reuse  (idempotency.spec.ts)
-Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_152840d2-0dac-4ebb-b78d-d1c6d0aaca57","cartId":"cart_8163f8a5-3c90-446b-b794-ac83cf6b7925","lines":[{"productId":"p-mouse","name":"Wireless Mouse","unitPriceMinor":129900,"quantity":2,"lineTotalMinor":259800}],"totalMinor":259800,"createdAt":"2026-11-28T11:41:37.484Z"}
+Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_70e691de-7e54-4dfb-a8f4-8aba3bdeffab","cartId":"cart_e0205165-aa44-48cd-8fff-12a8f936f1a7","lines":[{"productId":"p-mouse","name":"Wireless Mouse","unitPriceMinor":129900,"quantity":2,"lineTotalMinor":259800}],"totalMinor":259800,"createdAt":"2026-11-28T11:59:09.576Z"}
 expect(received).toBe(expected) // Object.is equality
 Expected: 422
 Received: 201
-   at ..\support\assertions.ts:11
+   at ../support/assertions.ts:11
    9 | export async function expectApiError(res: APIResponse, status: number, code: string) {
   10 |   const body = await res.json();
 > 11 |   expect(res.status(), `expected ${status} ${code}, got body ${JSON.stringify(body)}`).toBe(status);
@@ -47,11 +47,11 @@ Received: 201
   14 |   return body.error as { code: string; message: string; details?: unknown };
 
 ✘ Idempotent retry: same key + different payload › the other cart can still be checked out with its own new key  (idempotency.spec.ts)
-Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_d27c3349-5006-445a-9e4c-c053cb6d1c32","cartId":"cart_2da06394-a8b9-4f92-86bd-7625be347dbe","lines":[{"productId":"p-mouse","name":"Wireless Mouse","unitPriceMinor":129900,"quantity":2,"lineTotalMinor":259800}],"totalMinor":259800,"createdAt":"2026-11-28T11:41:40.068Z"}
+Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_2f23b318-36be-4c43-a138-d404c0474690","cartId":"cart_08fd6735-bc15-43c4-af11-878be89a0caa","lines":[{"productId":"p-mouse","name":"Wireless Mouse","unitPriceMinor":129900,"quantity":2,"lineTotalMinor":259800}],"totalMinor":259800,"createdAt":"2026-11-28T11:59:10.233Z"}
 expect(received).toBe(expected) // Object.is equality
 Expected: 422
 Received: 201
-   at ..\support\assertions.ts:11
+   at ../support/assertions.ts:11
    9 | export async function expectApiError(res: APIResponse, status: number, code: string) {
   10 |   const body = await res.json();
 > 11 |   expect(res.status(), `expected ${status} ${code}, got body ${JSON.stringify(body)}`).toBe(status);

@@ -21,7 +21,7 @@ const RAW_DIR = join(ROOT, "reports", "regression"); // raw JSON, git-ignored
 const PLAYWRIGHT_CLI = join(ROOT, "node_modules", "@playwright", "test", "cli.js");
 
 type TestResult = { title: string; file: string; status: string; error: string };
-type RunSummary = { passed: number; failed: number; total: number; failures: TestResult[]; durationMs: number };
+type RunSummary = { passed: number; failed: number; total: number; failures: TestResult[]; all: TestResult[]; durationMs: number };
 
 // ---------- helpers ----------
 
@@ -72,6 +72,7 @@ function runSuite(label: string): RunSummary {
     failed: failures.length,
     total: rows.length,
     failures,
+    all: rows,
     durationMs: Date.now() - started,
   };
 }
@@ -87,6 +88,12 @@ function writeEvidence(name: string, heading: string, run: RunSummary, patchText
     "",
   ];
   if (patchText) parts.push("=== Patch applied ===", patchText.trim(), "");
+  if (!patchText) {
+    // Clean-code runs: list every test so the evidence shows exactly what passed.
+    parts.push("=== All tests ===");
+    for (const t of run.all) parts.push(`${t.status === "passed" ? "✓" : "✘"} ${t.title}  (${t.file})`);
+    parts.push("");
+  }
   if (run.failures.length) {
     parts.push("=== Failing tests ===");
     for (const f of run.failures) parts.push("", `✘ ${f.title}  (${f.file})`, firstLines(f.error, 12));

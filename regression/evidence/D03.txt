@@ -1,5 +1,5 @@
 D03: A retry after a timeout creates a second order
-Result: 48 passed, 12 failed, 60 total (23.5s)
+Result: 48 passed, 12 failed, 60 total (10.8s)
 
 === Patch applied ===
 diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
@@ -37,11 +37,11 @@ index f68f682..65a9c5f 100644
 === Failing tests ===
 
 ✘ Checkout: cart is locked after success (D4) › checking out the same cart again with a NEW key is rejected, not a second order  (checkout.spec.ts)
-Error: expected 409 CART_ALREADY_CHECKED_OUT, got body {"id":"ord_04be0b0c-200a-4f8e-adb5-1d65e398284a","cartId":"cart_560c9ccd-c4f8-4d40-b2d5-93e7317615cf","lines":[{"productId":"p-mouse","name":"Wireless Mouse","unitPriceMinor":129900,"quantity":2,"lineTotalMinor":259800}],"totalMinor":259800,"createdAt":"2026-11-28T11:41:50.445Z"}
+Error: expected 409 CART_ALREADY_CHECKED_OUT, got body {"id":"ord_fcfc3ccf-e752-4e81-8d75-7465cdb8f7d6","cartId":"cart_6202509f-de74-4724-9baa-2afd74cae827","lines":[{"productId":"p-mouse","name":"Wireless Mouse","unitPriceMinor":129900,"quantity":2,"lineTotalMinor":259800}],"totalMinor":259800,"createdAt":"2026-11-28T11:59:14.053Z"}
 expect(received).toBe(expected) // Object.is equality
 Expected: 409
 Received: 201
-   at ..\support\assertions.ts:11
+   at ../support/assertions.ts:11
    9 | export async function expectApiError(res: APIResponse, status: number, code: string) {
   10 |   const body = await res.json();
 > 11 |   expect(res.status(), `expected ${status} ${code}, got body ${JSON.stringify(body)}`).toBe(status);
@@ -89,7 +89,7 @@ Received: "false"
   32 |     expect(await retry.json()).toEqual(original);
   33 |
   34 |     // After request 2: STILL one order with the same id, stock NOT deducted again
-    at F:\Checkout_Reliability\checkout-reliability\tests\specs\idempotency.spec.ts:31:33
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:31:33
 
 ✘ Idempotent retry: same key + same payload › many retries still produce exactly one order  (idempotency.spec.ts)
 Error: every attempt returned the same order id
@@ -103,7 +103,7 @@ Received: 5
   52 |     expect(await client.orders()).toHaveLength(1);
   53 |     await expectStockDelta(client, start, { "p-mouse": -1 });
   54 |   });
-    at F:\Checkout_Reliability\checkout-reliability\tests\specs\idempotency.spec.ts:51:75
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:51:75
 
 ✘ Idempotent retry: same key + same payload › the fingerprint ignores JSON formatting: same content with different whitespace is a replay  (idempotency.spec.ts)
 Error: expect(received).toBe(expected) // Object.is equality
@@ -116,7 +116,7 @@ Received: "false"
   71 |     expect((await retry.json()).id).toBe(original.id);
   72 |     expect(await client.orders()).toHaveLength(1);
   73 |   });
-    at F:\Checkout_Reliability\checkout-reliability\tests\specs\idempotency.spec.ts:70:33
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:70:33
 
 ✘ Idempotent retry: same key + same payload › the replay is served even though the cart is now locked  (idempotency.spec.ts)
 Error: expect(received).toBe(expected) // Object.is equality
@@ -129,14 +129,14 @@ Received: 409
   85 |     expect((await retry.json()).id).toBe(original.id);
   86 |   });
   87 | });
-    at F:\Checkout_Reliability\checkout-reliability\tests\specs\idempotency.spec.ts:84:28
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:84:28
 
 ✘ Idempotent retry: same key + different payload › is rejected with 422 and changes neither stock nor orders  (idempotency.spec.ts)
-Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_5f37b60e-a5e0-4876-8a45-69b43ad06d1c","cartId":"cart_6b4cab39-bf29-499e-885b-4887891330d5","lines":[{"productId":"p-keyboard","name":"Mechanical Keyboard","unitPriceMinor":349900,"quantity":3,"lineTotalMinor":1049700}],"totalMinor":1049700,"createdAt":"2026-11-28T11:41:59.410Z"}
+Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_e61fc830-8b31-4685-be95-f41203e02029","cartId":"cart_be15ed16-9282-4638-a234-73133cd9b485","lines":[{"productId":"p-keyboard","name":"Mechanical Keyboard","unitPriceMinor":349900,"quantity":3,"lineTotalMinor":1049700}],"totalMinor":1049700,"createdAt":"2026-11-28T11:59:18.984Z"}
 expect(received).toBe(expected) // Object.is equality
 Expected: 422
 Received: 201
-   at ..\support\assertions.ts:11
+   at ../support/assertions.ts:11
    9 | export async function expectApiError(res: APIResponse, status: number, code: string) {
   10 |   const body = await res.json();
 > 11 |   expect(res.status(), `expected ${status} ${code}, got body ${JSON.stringify(body)}`).toBe(status);
@@ -146,11 +146,11 @@ Received: 201
   14 |   return body.error as { code: string; message: string; details?: unknown };
 
 ✘ Idempotent retry: same key + different payload › the original key still replays correctly after a rejected reuse  (idempotency.spec.ts)
-Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_dfe4df39-e081-4a2a-a37d-1c72eb6da2bb","cartId":"cart_810e5572-0c27-4756-9528-5c6264d2d092","lines":[{"productId":"p-keyboard","name":"Mechanical Keyboard","unitPriceMinor":349900,"quantity":1,"lineTotalMinor":349900}],"totalMinor":349900,"createdAt":"2026-11-28T11:42:01.622Z"}
+Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_9cd71432-4341-42dc-aa23-31c130b69e5c","cartId":"cart_d7568b93-7b40-41bd-bef6-6cad50997f33","lines":[{"productId":"p-keyboard","name":"Mechanical Keyboard","unitPriceMinor":349900,"quantity":1,"lineTotalMinor":349900}],"totalMinor":349900,"createdAt":"2026-11-28T11:59:19.647Z"}
 expect(received).toBe(expected) // Object.is equality
 Expected: 422
 Received: 201
-   at ..\support\assertions.ts:11
+   at ../support/assertions.ts:11
    9 | export async function expectApiError(res: APIResponse, status: number, code: string) {
   10 |   const body = await res.json();
 > 11 |   expect(res.status(), `expected ${status} ${code}, got body ${JSON.stringify(body)}`).toBe(status);
@@ -160,11 +160,11 @@ Received: 201
   14 |   return body.error as { code: string; message: string; details?: unknown };
 
 ✘ Idempotent retry: same key + different payload › the other cart can still be checked out with its own new key  (idempotency.spec.ts)
-Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_66e9cc5a-fb62-466d-8213-939569b7009a","cartId":"cart_8905c486-89f5-4109-b270-5c71b334e34b","lines":[{"productId":"p-keyboard","name":"Mechanical Keyboard","unitPriceMinor":349900,"quantity":1,"lineTotalMinor":349900}],"totalMinor":349900,"createdAt":"2026-11-28T11:42:02.177Z"}
+Error: expected 422 IDEMPOTENCY_KEY_REUSED, got body {"id":"ord_0f8e5187-5d67-47d6-bc1b-59784683b890","cartId":"cart_9785b895-91d1-4dac-8809-0c39c5b9f864","lines":[{"productId":"p-keyboard","name":"Mechanical Keyboard","unitPriceMinor":349900,"quantity":1,"lineTotalMinor":349900}],"totalMinor":349900,"createdAt":"2026-11-28T11:59:20.336Z"}
 expect(received).toBe(expected) // Object.is equality
 Expected: 422
 Received: 201
-   at ..\support\assertions.ts:11
+   at ../support/assertions.ts:11
    9 | export async function expectApiError(res: APIResponse, status: number, code: string) {
   10 |   const body = await res.json();
 > 11 |   expect(res.status(), `expected ${status} ${code}, got body ${JSON.stringify(body)}`).toBe(status);
@@ -175,7 +175,7 @@ Received: 201
 
 ✘ Idempotency keys and rejected checkouts (D5) › a rejected checkout does not store the key, so the same key works after the cart is fixed  (idempotency.spec.ts)
 Error: expect(received).toBe(expected) // Object.is equality
-Expected: "ord_132a2c61-81de-4458-a408-6caff9ad3919"
+Expected: "ord_e434d494-b800-4450-aab9-d9db3179b082"
 Received: undefined
   166 |     // From now on the key IS bound to this successful order
   167 |     const retry = await client.checkout(cartId, { key });
@@ -184,7 +184,7 @@ Received: undefined
   169 |     await expectStockDelta(client, start, { "p-mouse": -5 });
   170 |   });
   171 |
-    at F:\Checkout_Reliability\checkout-reliability\tests\specs\idempotency.spec.ts:168:37
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:168:37
 
 ✘ real server: starts, serves the seed, and handles checkout + replay end to end  (smoke.real-server.spec.ts)
 Error: expect(received).toBe(expected) // Object.is equality
@@ -197,4 +197,4 @@ Received: "false"
   51 |     expect((await retry.json()).id).toBe((await first.json()).id);
   52 |
   53 |     const stock = (await (await api.get("/products")).json()).products.find((p: { id: string }) => p.id === "p-mouse");
-    at F:\Checkout_Reliability\checkout-reliability\tests\specs\smoke.real-server.spec.ts:50:52
+    at /home/claude/checkout-reliability/tests/specs/smoke.real-server.spec.ts:50:52

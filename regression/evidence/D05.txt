@@ -1,5 +1,5 @@
 D05: Idempotency key stored before the checkout outcome is known
-Result: 58 passed, 2 failed, 60 total (13.5s)
+Result: 58 passed, 2 failed, 60 total (5.5s)
 
 === Patch applied ===
 diff --git a/src/services/checkoutService.ts b/src/services/checkoutService.ts
@@ -28,7 +28,7 @@ Received: 404
   162 |     expect(replayHeader(res), "a fresh checkout, not a replay of the failure").toBe("false");
   163 |     await expectStockDelta(client, start, { "p-mouse": -5 });
   164 |     expect(await client.orders()).toHaveLength(1);
-    at F:\Checkout_Reliability\checkout-reliability\tests\specs\idempotency.spec.ts:161:26
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:161:26
 
 ✘ Idempotency keys and rejected checkouts (D5) › a key from a rejected attempt can be used for a different cart  (idempotency.spec.ts)
 Error: expect(received).toBe(expected) // Object.is equality
@@ -41,4 +41,4 @@ Received: 422
   182 |     await expectStockDelta(client, before, { "p-cable": -1 });
   183 |   });
   184 | });
-    at F:\Checkout_Reliability\checkout-reliability\tests\specs\idempotency.spec.ts:181:26
+    at /home/claude/checkout-reliability/tests/specs/idempotency.spec.ts:181:26
