@@ -1,5 +1,5 @@
 D04: Async call between stock check and stock deduction (race condition)
-Result: 56 passed, 4 failed, 60 total (7.3s)
+Result: 56 passed, 4 failed, 60 total (25.5s)
 
 === Patch applied ===
 diff --git a/src/http/routes.ts b/src/http/routes.ts
@@ -63,7 +63,7 @@ index f68f682..beb8f6b 100644
 Error: all responses carry the same order id
 expect(received).toBe(expected) // Object.is equality
 Expected: 1
-Received: 10
+Received: 2
   23 |     expect(responses.map((r) => r.status())).toEqual(Array(10).fill(201));
   24 |     const ids = await Promise.all(responses.map(async (r) => (await r.json()).id));
 > 25 |     expect(new Set(ids).size, "all responses carry the same order id").toBe(1);
@@ -71,7 +71,7 @@ Received: 10
   26 |     expect(await client.orders()).toHaveLength(1);
   27 |     await expectStockDelta(client, before, { "p-mouse": -2 });
   28 |   });
-    at /home/claude/checkout-reliability/tests/specs/concurrency.spec.ts:25:72
+    at F:\Checkout_Reliability\checkout-reliability\tests\specs\concurrency.spec.ts:25:72
 
 ✘ Concurrency › 10 carts racing for the last unit: exactly one wins, no overselling  (concurrency.spec.ts)
 Error: expect(received).toEqual(expected) // deep equality

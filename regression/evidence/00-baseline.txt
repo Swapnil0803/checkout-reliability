@@ -1,5 +1,5 @@
 BASELINE (clean code)
-Result: 60 passed, 0 failed, 60 total (3.8s)
+Result: 60 passed, 0 failed, 60 total (29.2s)
 
 === All tests ===
 ✓ Cart › a new cart is open and empty  (cart.spec.ts)
