@@ -51,3 +51,18 @@ Each decision lists what we chose, why, and what we gave up.
 - **Choice:** `createApp()` is a factory. A Playwright fixture starts a new instance on port 0 for each test and closes it afterwards.
 - **Why:** No shared state, so tests can run in parallel, and production code needs no test-only reset endpoint.
 - **Trade-off:** Tests run the app in-process rather than the `npm start` process. One smoke test covers the real start command.
+
+## D11. Insufficient stock returns 409 and lists every short product
+- **Choice:** `409 INSUFFICIENT_STOCK` with `details: [{ productId, requested, available }]` for **all** short lines, not just the first.
+- **Why 409:** the request is well-formed; it conflicts with the current state of the stock. (400 is for malformed input.)
+- **Why all lines:** the client can fix the whole cart in one round trip.
+- An already checked-out cart returns `409 CART_ALREADY_CHECKED_OUT` when checked out again with a new key, so it can never create a second order.
+
+## D12. Orders snapshot name and price at purchase time
+- Order lines store `name` and `unitPriceMinor`, so later catalogue changes never rewrite past orders.
+
+## D13. Stock-conservation invariant checked after every test
+- **Rule:** for each product, `seeded stock == current stock + units in all orders`, and stock is never negative.
+- **How:** an `auto` Playwright fixture runs the check in teardown for every test.
+- **Why:** example-based assertions only catch the bugs a test was written for. The invariant catches any bug that creates or loses units, wherever it is.
+- **Evidence:** a planted bug in the cart code (not checkout) failed 26 tests through the invariant alone.

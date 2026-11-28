@@ -11,6 +11,22 @@ export const quantitySchema = z.number().int().positive();
 /** .strict() rejects unknown fields, so a typo like { "qty": 2 } fails loudly. */
 export const setCartItemBody = z.object({ quantity: quantitySchema }).strict();
 
+export const checkoutBody = z.object({ cartId: z.string().min(1) }).strict();
+
+/**
+ * Idempotency-Key is required on checkout (D2). Clients normally send a UUID.
+ * We accept any printable ASCII key of 1-255 characters.
+ */
+export function requireIdempotencyKey(header: string | undefined): string {
+  if (header === undefined || header.trim() === "") {
+    throw new ApiError(400, "IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key header is required for checkout");
+  }
+  if (header.length > 255 || !/^[\x21-\x7E]+$/.test(header)) {
+    throw new ApiError(400, "INVALID_IDEMPOTENCY_KEY", "Idempotency-Key must be 1-255 printable ASCII characters");
+  }
+  return header;
+}
+
 /** Parse a request body or throw a 400 with a precise error code. */
 export function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
   // Express 5 leaves req.body undefined when no JSON body was sent.
